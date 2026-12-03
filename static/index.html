@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="静读天下 (Moon+ Reader) 本地阅读数据统计">
+  <title>静读阅读统计</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('mrhub-theme');
+        document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#/overview"><span class="brand-dot" aria-hidden="true"></span>静读阅读统计</a>
+  <nav class="nav" id="nav" aria-label="主导航">
+    <a href="#/overview" data-route="overview">总览</a>
+    <a href="#/books" data-route="books">书籍</a>
+    <a href="#/devices" data-route="devices">设备</a>
+    <a href="#/sync" data-route="sync">同步</a>
+    <a href="#/about" data-route="about">设置 / 关于</a>
+  </nav>
+  <button class="btn btn-icon theme-toggle" id="theme-toggle" type="button"
+          data-act="toggle-theme" aria-label="切换到暗色主题" title="切换到暗色主题">
+    <span id="theme-icon" aria-hidden="true">🌙</span>
+  </button>
+</header>
+
+<main id="main">
+
+  <!-- ============================== 总览 ============================== -->
+  <section class="view" id="view-overview" hidden>
+    <header class="page-head">
+      <div class="page-head-main">
+        <h1>总览</h1>
+        <p class="page-sub">阅读时长、设备分布与阅读习惯</p>
+      </div>
+      <div class="page-actions">
+        <label class="inline-filter" for="ov-device-filter">
+          <span>设备筛选</span>
+          <select id="ov-device-filter" class="input input-sm">
+            <option value="">全部设备</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <div class="overview-top">
+      <div id="ov-kpis" class="kpi-grid kpi-grid-4"></div>
+      <div class="card donut-card">
+        <div class="card-head"><h2>设备占比</h2></div>
+        <div id="ov-donut" class="donut-compact"></div>
+      </div>
+    </div>
+
+    <div id="ov-finished" class="finished-row"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>最近 30 天<span id="ov-bar-note" class="filter-note"></span></h2>
+        <div id="ov-bar-legend" class="legend"></div>
+      </div>
+      <div id="ov-bar" class="chart-box"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>近 365 天热力图<span id="ov-heat-note" class="filter-note"></span></h2>
+        <div class="heat-scale" aria-hidden="true">
+          <span class="tiny muted">少</span>
+          <i class="hs hs-0"></i><i class="hs hs-1"></i><i class="hs hs-2"></i><i class="hs hs-3"></i><i class="hs hs-4"></i>
+          <span class="tiny muted">多</span>
+        </div>
+      </div>
+      <div id="ov-heat" class="heat-box"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>Top 书籍</h2></div>
+        <div id="ov-top"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>最近阅读</h2>
+          <span class="tiny muted">每条按设备拆分时长</span>
+        </div>
+        <div id="ov-recent"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================== 书籍 ============================== -->
+  <section class="view" id="view-books" hidden>
+    <header class="page-head">
+      <div class="page-head-main">
+        <h1>书籍</h1>
+        <p class="page-sub">点击卡片进入整页详情：封面、简评与按日记录</p>
+      </div>
+    </header>
+
+    <div id="books-tagcloud" class="tag-cloud" hidden></div>
+
+    <div class="search-row">
+      <label class="sr-only" for="book-search">搜索书籍</label>
+      <input id="book-search" class="input" type="search" placeholder="搜索书名 / 作者 / 标签…" autocomplete="off" spellcheck="false">
+    </div>
+
+    <div class="filter-controls">
+      <label class="sr-only" for="book-status">阅读状态</label>
+      <select id="book-status" class="input">
+        <option value="">全部状态</option>
+        <option value="unread">未读</option>
+        <option value="reading">在读</option>
+        <option value="finished">已读</option>
+        <option value="dropped">弃读</option>
+      </select>
+
+      <label class="sr-only" for="book-sort">排序方式</label>
+      <select id="book-sort" class="input">
+        <option value="recent">最近阅读</option>
+        <option value="time">阅读时长</option>
+        <option value="title">书名</option>
+        <option value="finished">完成时间</option>
+        <option value="progress">进度</option>
+      </select>
+
+      <label class="switch-row">
+        <input type="checkbox" id="book-hidden">
+        <span>显示已隐藏</span>
+      </label>
+    </div>
+
+    <div id="books-filter" class="filter-bar" hidden></div>
+
+    <div id="books-grid" class="book-grid"></div>
+  </section>
+
+  <!-- ============================ 书籍总览 ============================ -->
+  <section class="view" id="view-book" hidden>
+    <nav class="breadcrumb" aria-label="面包屑导航">
+      <a class="crumb-back" href="#/books">← 返回书籍列表</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span class="crumb-current" id="book-crumb">书籍详情</span>
+    </nav>
+    <div id="book-detail"></div>
+  </section>
+
+  <!-- ============================== 设备 ============================== -->
+  <section class="view" id="view-devices" hidden>
+    <header class="page-head">
+      <div class="page-head-main">
+        <h1>设备</h1>
+        <p class="page-sub">备注名、购买日期与价格编辑后点「保存」生效</p>
+        <p class="page-sub device-hint">设备身份取自备份文件名里的括号内容（如
+          <code>2026-11-24 (iFlytek EBook Cube2).mrpro</code> → <code>iFlytek EBook Cube2</code>），备注名只影响显示。</p>
+      </div>
+    </header>
+    <div id="devices-grid" class="dev-grid"></div>
+  </section>
+
+  <!-- ============================== 同步 ============================== -->
+  <section class="view" id="view-sync" hidden>
+    <header class="page-head">
+      <div class="page-head-main">
+        <h1>同步</h1>
+        <p class="page-sub">WebDAV 远端备份拉取与本地上传导入</p>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>WebDAV 源</h2>
+        <button class="btn btn-primary btn-sm" type="button" data-act="source-new">新建源</button>
+      </div>
+      <div id="sources-list" class="src-list"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h2>上传备份</h2></div>
+        <div class="import-form">
+          <div class="field">
+            <label for="import-file">.mrpro 文件</label>
+            <input id="import-file" class="input" type="file" accept=".mrpro">
+          </div>
+          <div class="field">
+            <label for="import-device">设备名</label>
+            <input id="import-device" class="input" type="text" placeholder="例如：手机" autocomplete="off">
+          </div>
+          <label class="switch-row">
+            <input type="checkbox" id="import-force">
+            <span>强制重新导入（忽略重复检测）</span>
+          </label>
+          <button class="btn btn-primary" type="button" data-act="import-submit" id="import-submit">上传并导入</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>导入历史</h2></div>
+        <div id="imports-list"><div class="empty">加载中…</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 设置 / 关于 ========================== -->
+  <section class="view" id="view-about" hidden>
+    <header class="page-head">
+      <div class="page-head-main"><h1>设置 / 关于</h1></div>
+    </header>
+
+    <div class="card">
+      <div class="card-head"><h2>版本信息</h2></div>
+      <div id="about-version" class="about-version"><span class="muted">正在读取…</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>外观</h2></div>
+      <div class="about-theme">
+        <span class="muted tiny">主题切换按钮在页面右上角，选择会保存在浏览器本地（localStorage）。</span>
+        <button class="btn btn-sm" type="button" data-act="toggle-theme">切换亮色 / 暗色</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>使用说明</h2></div>
+      <ol class="about-list">
+        <li>在 Android 上的静读天下（Moon+ Reader）中开启「同步 / 备份」→「导出阅读统计」，得到 <b>.mrpro</b> 文件。</li>
+        <li>打开「同步」页面，在上传备份里选择该文件并填写设备名，点击「上传并导入」。</li>
+        <li>也可以配置 WebDAV 源，让服务器定时从网盘拉取备份；配置后可用「测试连接」检查远端文件，「立即拉取」手动触发一次。</li>
+        <li>「总览」展示总时长、连续天数、按设备堆叠的 30 天柱状图、365 天热力图与设备占比；右上角的设备筛选只影响这两张图。</li>
+        <li>「书籍」中点击卡片进入整页详情，可编辑书名 / 作者 / 简介 / 简评 / 状态、上传封面，并可合并重复书籍或拆分文件。</li>
+        <li>「设备」页可以给设备起中文备注名，填写购买日期与价格后，会自动算出利用率与每小时成本。</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>数据来源</h2></div>
+      <p>本页面只展示数据，不上传任何内容。所有阅读记录来自你自己上传或服务器从 WebDAV 拉取的 <code>.mrpro</code> 备份文件，解析后保存在本机 SQLite 数据库中。</p>
+      <p class="muted tiny">同一本书的不同文件会按书名自动归并；如果归并结果不符合预期，可以在书籍详情里使用「拆分到新书」或「合并」进行手工整理。</p>
+    </div>
+  </section>
+
+</main>
+
+<div id="modal-root"></div>
+<div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+</body>
+</html>
